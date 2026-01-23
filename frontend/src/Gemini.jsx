@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Container,
   Typography,
@@ -12,28 +12,39 @@ import {
 function Gemini() {
   const [prompt, setPrompt] = useState('');
   const [generatedRecipe, setGeneratedRecipe] = useState(null);
+  const [inventory, setInventory] = useState([]);
+
+  useEffect(() => {
+    fetch('https://food-tracker-new.onrender.com/inventory')
+      .then(response => response.json())
+      .then(data => setInventory(data));
+  }, []);
 
   const handleGenerateRecipe = (event) => {
     event.preventDefault();
-    // First, fetch the current inventory
-    fetch('https://food-tracker-new.onrender.com/inventory')
+    const ingredients = inventory.map(item => item.name);
+    
+    // Then, call the generate-recipe endpoint
+    fetch('https://food-tracker-new.onrender.com/generate-recipe', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ ingredients, prompt }),
+    })
       .then(response => response.json())
-      .then(inventoryData => {
-        const ingredients = inventoryData.map(item => item.name);
-        
-        // Then, call the generate-recipe endpoint
-        fetch('https://food-tracker-new.onrender.com/generate-recipe', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({ ingredients, prompt }),
-        })
-          .then(response => response.json())
-          .then(data => {
-            setGeneratedRecipe(data);
-          });
+      .then(data => {
+        setGeneratedRecipe(data);
       });
+  };
+
+  const handleGeneratePromptFromInventory = () => {
+    if (inventory.length > 0) {
+      const inventoryNames = inventory.map(item => item.name);
+      setPrompt(`I have the following ingredients in my house: ${inventoryNames.join(', ')}. Please propose three recipes that I can make.`);
+    } else {
+      setPrompt('I have no ingredients in my house. Please propose three recipes that I can make.');
+    }
   };
 
   return (
@@ -41,6 +52,11 @@ function Gemini() {
       <Typography variant="h4" gutterBottom>
         Generate Recipe with Gemini
       </Typography>
+      <Grid container spacing={2} sx={{ mb: 2 }}>
+        <Grid item>
+          <Button variant="contained" onClick={handleGeneratePromptFromInventory}>Generate Prompt from Inventory</Button>
+        </Grid>
+      </Grid>
       <form onSubmit={handleGenerateRecipe}>
         <Grid container spacing={2}>
           <Grid item xs={12}>
