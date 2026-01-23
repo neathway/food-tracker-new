@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import './App.css';
 import Recipes from './Recipes';
 import Gemini from './Gemini';
+import ShoppingList from './ShoppingList';
 import {
   AppBar,
   Toolbar,
@@ -14,6 +15,10 @@ import {
   ListItemText,
   IconButton,
   TextField,
+  Select,
+  MenuItem,
+  FormControl,
+  InputLabel,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
@@ -21,15 +26,17 @@ import EditIcon from '@mui/icons-material/Edit';
 function App() {
   const [inventory, setInventory] = useState([]);
   const [newItem, setNewItem] = useState({ name: '', quantity: '', location: '' });
-  const [view, setView] = useState('inventory'); // 'inventory', 'recipes', or 'gemini'
+  const [view, setView] = useState('inventory'); // 'inventory', 'recipes', 'gemini', or 'shopping-list'
   const [recipes, setRecipes] = useState([]);
   const [suggestedRecipes, setSuggestedRecipes] = useState([]);
+  const [shoppingList, setShoppingList] = useState([]);
+  const locations = ["upstairs freezer", "downstairs freezer", "fridge", "pantry", "kitchen"];
 
   useEffect(() => {
-    fetch('https://era-uncongenial-fluently.ngrok-free.dev/inventory')
+    fetch('https://food-tracker-new.onrender.com/inventory')
       .then(response => response.json())
       .then(data => setInventory(data));
-    fetch('https://era-uncongenial-fluently.ngrok-free.dev/recipes')
+    fetch('https://food-tracker-new.onrender.com/recipes')
       .then(response => response.json())
       .then(data => setRecipes(data));
   }, []);
@@ -41,7 +48,7 @@ function App() {
 
   const handleAddItem = (event) => {
     event.preventDefault();
-    fetch('https://era-uncongenial-fluently.ngrok-free.dev/inventory', {
+    fetch('https://food-tracker-new.onrender.com/inventory', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -60,7 +67,7 @@ function App() {
   };
 
   const handleDeleteItem = (id) => {
-    fetch(`https://era-uncongenial-fluently.ngrok-free.dev/inventory/${id}`, {
+    fetch(`https://food-tracker-new.onrender.com/inventory/${id}`, {
       method: 'DELETE',
     })
       .then(() => {
@@ -76,6 +83,14 @@ function App() {
       )
     );
     setSuggestedRecipes(suggestions);
+  };
+
+  const generateShoppingList = (recipeIngredients) => {
+    const inventoryNames = inventory.map(item => item.name.toLowerCase());
+    const missingIngredients = recipeIngredients.filter(
+      ingredient => !inventoryNames.includes(ingredient.toLowerCase())
+    );
+    setShoppingList(missingIngredients);
   };
 
   const renderView = () => {
@@ -127,13 +142,18 @@ function App() {
                   />
                 </Grid>
                 <Grid item xs={12} sm={4}>
-                  <TextField
-                    fullWidth
-                    label="Location"
-                    name="location"
-                    value={newItem.location}
-                    onChange={handleInputChange}
-                  />
+                  <FormControl fullWidth>
+                    <InputLabel>Location</InputLabel>
+                    <Select
+                      name="location"
+                      value={newItem.location}
+                      onChange={handleInputChange}
+                    >
+                      {locations.map(location => (
+                        <MenuItem key={location} value={location}>{location}</MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
                 </Grid>
                 <Grid item xs={12}>
                   <Button type="submit" variant="contained">Add Item</Button>
@@ -143,9 +163,11 @@ function App() {
           </Container>
         );
       case 'recipes':
-        return <Recipes />;
+        return <Recipes generateShoppingList={generateShoppingList} />;
       case 'gemini':
         return <Gemini />;
+      case 'shopping-list':
+        return <ShoppingList shoppingList={shoppingList} setShoppingList={setShoppingList} />;
       default:
         return null;
     }
@@ -161,6 +183,7 @@ function App() {
           <Button color="inherit" onClick={() => setView('inventory')}>Inventory</Button>
           <Button color="inherit" onClick={() => setView('recipes')}>Recipes</Button>
           <Button color="inherit" onClick={() => setView('gemini')}>Gemini</Button>
+          <Button color="inherit" onClick={() => setView('shopping-list')}>Shopping List</Button>
         </Toolbar>
       </AppBar>
       <Container sx={{ mt: 4 }}>

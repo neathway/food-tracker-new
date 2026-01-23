@@ -14,20 +14,14 @@ import DeleteIcon from '@mui/icons-material/Delete';
 import EditIcon from '@mui/icons-material/Edit';
 import ShoppingCartIcon from '@mui/icons-material/ShoppingCart';
 
-function Recipes() {
+function Recipes({ generateShoppingList }) {
   const [recipes, setRecipes] = useState([]);
   const [newRecipe, setNewRecipe] = useState({ name: '', ingredients: '', instructions: '' });
-  const [shoppingList, setShoppingList] = useState([]);
-  const [inventory, setInventory] = useState([]);
 
   useEffect(() => {
-    fetch('https://era-uncongenial-fluently.ngrok-free.dev/recipes')
+    fetch('https://food-tracker-new.onrender.com/recipes')
       .then(response => response.json())
       .then(data => setRecipes(data));
-
-    fetch('https://era-uncongenial-fluently.ngrok-free.dev/inventory')
-      .then(response => response.json())
-      .then(data => setInventory(data));
   }, []);
 
   const handleInputChange = (event) => {
@@ -40,7 +34,7 @@ function Recipes() {
     const ingredientsArray = newRecipe.ingredients.split(',').map(item => item.trim());
     const recipeToAdd = { ...newRecipe, ingredients: ingredientsArray };
 
-    fetch('https://era-uncongenial-fluently.ngrok-free.dev/recipes', {
+    fetch('https://food-tracker-new.onrender.com/recipes', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -59,20 +53,12 @@ function Recipes() {
   };
 
   const handleDeleteRecipe = (id) => {
-    fetch(`https://era-uncongenial-fluently.ngrok-free.dev/recipes/${id}`, {
+    fetch(`https://food-tracker-new.onrender.com/recipes/${id}`, {
       method: 'DELETE',
     })
       .then(() => {
         setRecipes(recipes.filter(recipe => recipe.id !== id));
       });
-  };
-
-  const generateShoppingList = (recipeIngredients) => {
-    const inventoryNames = inventory.map(item => item.name.toLowerCase());
-    const missingIngredients = recipeIngredients.filter(
-      ingredient => !inventoryNames.includes(ingredient.toLowerCase())
-    );
-    setShoppingList(missingIngredients);
   };
 
   return (
@@ -110,20 +96,6 @@ function Recipes() {
           </ListItem>
         ))}
       </List>
-      {shoppingList.length > 0 && (
-        <div>
-          <Typography variant="h5" gutterBottom>
-            Shopping List
-          </Typography>
-          <List>
-            {shoppingList.map((item, index) => (
-              <ListItem key={index}>
-                <ListItemText primary={item} />
-              </ListItem>
-            ))}
-          </List>
-        </div>
-      )}
       <Typography variant="h5" gutterBottom>
         Add New Recipe
       </Typography>

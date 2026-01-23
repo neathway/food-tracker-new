@@ -16,13 +16,13 @@ function Gemini() {
   const handleGenerateRecipe = (event) => {
     event.preventDefault();
     // First, fetch the current inventory
-    fetch('https://era-uncongenial-fluently.ngrok-free.dev/inventory')
+    fetch('https://food-tracker-new.onrender.com/inventory')
       .then(response => response.json())
       .then(inventoryData => {
         const ingredients = inventoryData.map(item => item.name);
         
         // Then, call the generate-recipe endpoint
-        fetch('https://era-uncongenial-fluently.ngrok-free.dev/generate-recipe', {
+        fetch('https://food-tracker-new.onrender.com/generate-recipe', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
