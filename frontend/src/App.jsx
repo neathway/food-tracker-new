@@ -26,11 +26,13 @@ import EditIcon from '@mui/icons-material/Edit';
 function App() {
   const [inventory, setInventory] = useState([]);
   const [newItem, setNewItem] = useState({ name: '', quantity: '', location: '' });
+  const [editingItem, setEditingItem] = useState(null); // New state for editing
   const [view, setView] = useState('inventory'); // 'inventory', 'recipes', 'gemini', or 'shopping-list'
   const [recipes, setRecipes] = useState([]);
   const [suggestedRecipes, setSuggestedRecipes] = useState([]);
   const [shoppingList, setShoppingList] = useState([]);
-  const locations = ["upstairs freezer", "downstairs freezer", "fridge", "pantry", "kitchen"];
+  const [filterLocation, setFilterLocation] = useState('all'); // New state for filtering
+  const locations = ["all", "upstairs freezer", "downstairs freezer", "fridge", "pantry", "kitchen"];
 
   useEffect(() => {
     fetch('https://food-tracker-new.onrender.com/inventory')
@@ -48,22 +50,47 @@ function App() {
 
   const handleAddItem = (event) => {
     event.preventDefault();
-    fetch('https://food-tracker-new.onrender.com/inventory', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(newItem),
-    })
-      .then(response => response.json())
-      .then(data => {
-        setInventory([...inventory, data]);
-        setNewItem({ name: '', quantity: '', location: '' });
-      });
+    if (editingItem) {
+      // Update existing item
+      fetch(`https://food-tracker-new.onrender.com/inventory/${editingItem.id}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(newItem),
+      })
+        .then(response => response.json())
+        .then(data => {
+          setInventory(inventory.map(item => (item.id === editingItem.id ? data : item)));
+          setNewItem({ name: '', quantity: '', location: '' });
+          setEditingItem(null);
+        });
+    } else {
+      // Add new item
+      fetch('https://food-tracker-new.onrender.com/inventory', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(newItem),
+      })
+        .then(response => response.json())
+        .then(data => {
+          setInventory([...inventory, data]);
+          setNewItem({ name: '', quantity: '', location: '' });
+        });
+    }
   };
 
   const handleEditItem = (id) => {
-    console.log('Editing item with id:', id);
+    const itemToEdit = inventory.find(item => item.id === id);
+    setNewItem({ name: itemToEdit.name, quantity: itemToEdit.quantity, location: itemToEdit.location });
+    setEditingItem(itemToEdit);
+  };
+
+  const handleCancelEdit = () => {
+    setNewItem({ name: '', quantity: '', location: '' });
+    setEditingItem(null);
   };
 
   const handleDeleteItem = (id) => {
@@ -76,12 +103,15 @@ function App() {
   };
 
   const whatCanIMake = () => {
+    console.log('Current Inventory:', inventory);
+    console.log('All Recipes:', recipes);
     const inventoryNames = inventory.map(item => item.name.toLowerCase());
     const suggestions = recipes.filter(recipe =>
       recipe.ingredients.every(ingredient =>
         inventoryNames.includes(ingredient.toLowerCase())
       )
     );
+    console.log('Suggested Recipes:', suggestions);
     setSuggestedRecipes(suggestions);
   };
 
@@ -91,6 +121,10 @@ function App() {
       ingredient => !inventoryNames.includes(ingredient.toLowerCase())
     );
     setShoppingList(missingIngredients);
+  };
+
+  const handleFilterChange = (event) => {
+    setFilterLocation(event.target.value);
   };
 
 
@@ -110,6 +144,10 @@ function App() {
       });
   };
 
+  const filteredInventory = filterLocation === 'all'
+    ? inventory
+    : inventory.filter(item => item.location === filterLocation);
+
   const renderView = () => {
     switch (view) {
       case 'inventory':
@@ -118,8 +156,20 @@ function App() {
             <Typography variant="h4" gutterBottom>
               Inventory
             </Typography>
+            <FormControl fullWidth sx={{ mb: 2 }}>
+              <InputLabel>Filter by Location</InputLabel>
+              <Select
+                value={filterLocation}
+                onChange={handleFilterChange}
+                label="Filter by Location"
+              >
+                {locations.map(location => (
+                  <MenuItem key={location} value={location}>{location}</MenuItem>
+                ))}
+              </Select>
+            </FormControl>
             <List>
-              {inventory.map(item => (
+              {filteredInventory.map(item => (
                 <ListItem key={item.id} secondaryAction={
                   <>
                     <IconButton edge="end" aria-label="edit" onClick={() => handleEditItem(item.id)}>
@@ -135,7 +185,7 @@ function App() {
               ))}
             </List>
             <Typography variant="h5" gutterBottom>
-              Add New Item
+              {editingItem ? 'Edit Item' : 'Add New Item'}
             </Typography>
             <form onSubmit={handleAddItem}>
               <Grid container spacing={2} alignItems="center">
@@ -185,7 +235,10 @@ function App() {
                   </FormControl>
                 </Grid>
                 <Grid item xs={12}>
-                  <Button type="submit" variant="contained">Add Item</Button>
+                  <Button type="submit" variant="contained">{editingItem ? 'Update Item' : 'Add Item'}</Button>
+                  {editingItem && (
+                    <Button variant="outlined" onClick={handleCancelEdit} sx={{ ml: 2 }}>Cancel</Button>
+                  )}
                 </Grid>
               </Grid>
             </form>
@@ -217,7 +270,7 @@ function App() {
       </AppBar>
       <Container sx={{ mt: 4 }}>
         <Button variant="contained" onClick={whatCanIMake} sx={{ mb: 2 }}>What can I make?</Button>
-        {suggestedRecipes.length > 0 && (
+        {suggestedRecipes.length > 0 ? (
           <div>
             <Typography variant="h5" gutterBottom>
               Suggested Recipes
@@ -230,6 +283,8 @@ function App() {
               ))}
             </List>
           </div>
+        ) : (
+          <Typography variant="body1">Click "What can I make?" to see suggested recipes based on your inventory.</Typography>
         )}
         {renderView()}
       </Container>
