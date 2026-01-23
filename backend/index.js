@@ -121,7 +121,7 @@ app.delete('/recipes/:id', (req, res) => {
 app.post('/generate-recipe', async (req, res) => {
   try {
     const { ingredients, prompt } = req.body;
-    const model = genAI.getGenerativeModel({ model: "gemini-1.0-pro" });
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
     const fullPrompt = `${foodGemPersona}\n\nHere are the ingredients I have: ${ingredients.join(', ')}\n\nMy request: ${prompt}\n\nPlease provide a recipe in JSON format with the following structure: { "name": "...", "ingredients": ["...", "..."], "instructions": "..." }`;
     const result = await model.generateContent(fullPrompt);
     const response = await result.response;
