@@ -1,7 +1,6 @@
 const express = require('express');
 const cors = require('cors');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
-const fetch = require('node-fetch');
 
 const app = express();
 const port = process.env.PORT || 3001;
@@ -148,6 +147,7 @@ app.post('/generate-recipe', async (req, res) => {
 app.get('/lookup-upc/:upc', async (req, res) => {
   try {
     const { upc } = req.params;
+    const { default: fetch } = await import('node-fetch'); // Dynamically import node-fetch
     const response = await fetch(`https://world.openfoodfacts.org/api/v0/product/${upc}.json`);
     const data = await response.json();
     if (data.status === 0) {
