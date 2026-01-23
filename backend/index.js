@@ -12,16 +12,9 @@ const genAI = new GoogleGenerativeAI(GEMINI_API_KEY);
 app.use(cors());
 app.use(express.json());
 
-let inventory = [
-  { id: 1, name: 'Frozen Pizza', quantity: 2, location: 'freezer' },
-  { id: 2, name: 'Ice Cream', quantity: 1, location: 'freezer' },
-  { id: 3, name: 'Flour', quantity: 1, location: 'pantry' },
-];
+let inventory = [];
 
-let recipes = [
-  { id: 1, name: 'Pancakes', ingredients: ['Flour', 'Egg', 'Milk'], instructions: 'Mix and cook.' },
-  { id: 2, name: 'Scrambled Eggs', ingredients: ['Egg', 'Milk', 'Butter'], instructions: 'Scramble the eggs.' },
-];
+let recipes = [];
 
 const foodGemPersona = `
 You are the Food!! Gem: Casey’s personal culinary assistant.
