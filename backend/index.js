@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const { GoogleGenerativeAI } = require('@google/generative-ai');
+const fetch = require('node-fetch');
 
 const app = express();
 const port = process.env.PORT || 3001;
@@ -143,6 +144,21 @@ app.post('/generate-recipe', async (req, res) => {
   }
 });
 
+// Lookup UPC code
+app.get('/lookup-upc/:upc', async (req, res) => {
+  try {
+    const { upc } = req.params;
+    const response = await fetch(`https://world.openfoodfacts.org/api/v0/product/${upc}.json`);
+    const data = await response.json();
+    if (data.status === 0) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+    res.json({ name: data.product.product_name });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: 'Failed to lookup UPC' });
+  }
+});
 
 app.listen(port, () => {
   console.log(`Backend server listening at http://localhost:${port}`);

@@ -93,6 +93,23 @@ function App() {
     setShoppingList(missingIngredients);
   };
 
+
+  const [upc, setUpc] = useState('');
+
+  const handleUpcChange = (event) => {
+    setUpc(event.target.value);
+  };
+
+  const handleUpcLookup = () => {
+    fetch(`https://food-tracker-new.onrender.com/lookup-upc/${upc}`)
+      .then(response => response.json())
+      .then(data => {
+        if (data.name) {
+          setNewItem({ ...newItem, name: data.name });
+        }
+      });
+  };
+
   const renderView = () => {
     switch (view) {
       case 'inventory':
@@ -121,7 +138,19 @@ function App() {
               Add New Item
             </Typography>
             <form onSubmit={handleAddItem}>
-              <Grid container spacing={2}>
+              <Grid container spacing={2} alignItems="center">
+                <Grid item xs={12} sm={6}>
+                  <TextField
+                    fullWidth
+                    label="UPC"
+                    name="upc"
+                    value={upc}
+                    onChange={handleUpcChange}
+                  />
+                </Grid>
+                <Grid item xs={12} sm={6}>
+                  <Button variant="contained" onClick={handleUpcLookup}>Lookup</Button>
+                </Grid>
                 <Grid item xs={12} sm={4}>
                   <TextField
                     fullWidth
